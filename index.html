@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signalwork — paid tech opportunities</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="#"><span class="brand-mark">S</span><span>signalwork</span></a>
+        <nav>
+          <a class="active" href="#discover"><span>⌕</span> Discover</a>
+          <a href="#saved"><span>☆</span> Saved <b id="saved-count">0</b></a>
+          <a href="#sources"><span>◈</span> Sources</a>
+          <a href="#profile"><span>◌</span> My signal profile</a>
+        </nav>
+        <div class="side-bottom">
+          <p>SEARCH COVERAGE</p>
+          <div class="coverage" id="coverage-bars">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <small id="coverage-label">warming sources…</small>
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <div>
+            <p class="eyebrow">OPPORTUNITY INTELLIGENCE</p>
+            <h1>Work worth building.</h1>
+          </div>
+          <div class="header-actions">
+            <button class="ghost-button" id="refresh-button" title="Rebuild the catalogue from every source">↻ Refresh</button>
+            <button class="avatar" id="avatar" title="Profile">SK</button>
+          </div>
+        </header>
+
+        <section class="hero" id="discover">
+          <div class="hero-copy">
+            <p>Live search across job boards, freelance marketplaces, HN Who is hiring, paid OSS bounties, and grants — ranked for TypeScript / Node / FastAPI / Postgres work you can ship yourself.</p>
+            <div class="search-row">
+              <span class="search-icon">⌕</span>
+              <input id="search-input" aria-label="Search opportunities" placeholder="Try: fastapi postgres, node contract, typescript bounty" />
+              <button id="search-button">Find opportunities <span>→</span></button>
+            </div>
+            <div class="suggestions"><span>Try:</span><button>fastapi postgres</button><button>node express contract</button><button>typescript bounty</button><button>open source grant</button></div>
+          </div>
+          <div class="signal-card">
+            <div class="signal-head"><span class="live-dot"></span> YOUR SIGNAL</div>
+            <strong id="signal-score">—<span></span></strong>
+            <p id="signal-copy">Backend-weighted for 2+ YOE TypeScript, Node, FastAPI, and SQL.</p>
+            <button id="edit-profile">Tune profile →</button>
+          </div>
+        </section>
+
+        <section class="control-bar">
+          <div class="filter-group" aria-label="Opportunity type">
+            <button class="chip selected" data-filter="all">All work <em id="result-count">0</em></button>
+            <button class="chip" data-filter="job">Jobs <em data-facet="job">0</em></button>
+            <button class="chip" data-filter="contract">Contracts <em data-facet="contract">0</em></button>
+            <button class="chip" data-filter="bounty">Bounties <em data-facet="bounty">0</em></button>
+            <button class="chip" data-filter="grant">Grants <em data-facet="grant">0</em></button>
+            <button class="chip" data-filter="program">Programs <em data-facet="program">0</em></button>
+          </div>
+          <label class="sort-label">Sort <select id="sort"><option value="match">Best match</option><option value="newest">Newest</option><option value="pay">Highest pay</option></select></label>
+        </section>
+
+        <section class="source-strip">
+          <div><span class="source-icon">↗</span><strong>Live coverage</strong><small id="coverage-detail">connecting to sources…</small></div>
+          <div id="source-links" class="source-links"></div>
+        </section>
+
+        <section class="results-section" id="results-section">
+          <div class="section-heading">
+            <h2 id="heading-title">Top signals for you</h2>
+            <span id="last-updated">warming cache…</span>
+          </div>
+          <div id="results" class="results"></div>
+        </section>
+
+        <section class="results-section" id="sources-section" hidden>
+          <div class="section-heading"><h2>Source health</h2><span id="sources-updated"></span></div>
+          <div id="sources-table" class="results"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="profile-dialog">
+      <form method="dialog" id="profile-form">
+        <div class="modal-head"><div><p class="eyebrow">YOUR SIGNAL PROFILE</p><h2>Tell the search what fits.</h2></div><button value="cancel" class="close">×</button></div>
+        <label>Skills / areas of expertise<input id="skills" value="TypeScript, Node.js, Express, Python, FastAPI, PostgreSQL, MySQL, Git, Docker, Linux" /></label>
+        <label>Years of experience<input id="years" type="number" min="0" max="20" value="3" /></label>
+        <label>Work you want<select id="work-types"><option value="all">Any paid work</option><option value="job">Jobs</option><option value="contract">Contracts</option><option value="bounty">Bounties</option><option value="grant">Grants</option><option value="program">Programs</option></select></label>
+        <label>How you distribute work<input id="distribution" placeholder="e.g. independent contractor, GitHub, can deploy on Linux" /></label>
+        <label>Minimum compensation (USD)<input id="minimum" type="number" value="1000" min="0" /></label>
+        <div class="modal-actions"><button value="cancel" class="secondary">Cancel</button><button value="default" id="save-profile">Save signal profile</button></div>
+      </form>
+    </dialog>
+
+    <template id="result-template">
+      <article class="opportunity-card">
+        <div class="match"><strong></strong><small>MATCH</small></div>
+        <div class="opportunity-main">
+          <div class="title-row"><span class="type-badge"></span><span class="freshness"></span><span class="status-flag"></span></div>
+          <h3></h3>
+          <p class="org"></p>
+          <p class="description"></p>
+          <div class="why"></div>
+          <div class="tags"></div>
+        </div>
+        <div class="opportunity-side">
+          <strong class="pay"></strong><small class="pay-label"></small><span class="deadline"></span>
+          <a class="apply-link" target="_blank" rel="noreferrer noopener">View opportunity <span>↗</span></a>
+          <button class="save-button">☆ Save</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
