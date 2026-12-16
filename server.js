@@ -1,14 +1,27 @@
 "use strict";
 
+require("dotenv").config({ quiet: true });
+
 const express = require("express");
 const path = require("path");
 
 const { getCatalog, refresh, cacheAge, CACHE_MS } = require("./src/catalog");
 const { rankAndFilter } = require("./src/score");
 const { DEFAULT_PROFILE } = require("./src/profile");
+const { readSupabaseConfig } = require("./src/config");
 
 const PORT = Number(process.env.PORT) || 8787;
-const STATIC_FILES = ["index.html", "styles.css", "app.js"];
+const STATIC_FILES = ["index.html", "styles.css", "app.js", "auth-guard.js"];
+const SUPABASE_CLIENT = path.join(
+  __dirname,
+  "node_modules",
+  "@supabase",
+  "supabase-js",
+  "dist",
+  "umd",
+  "supabase.js"
+);
+const SUPABASE = readSupabaseConfig();
 
 const app = express();
 app.use(express.json({ limit: "32kb" }));
@@ -21,6 +34,28 @@ app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 for (const file of STATIC_FILES) {
   app.get(`/${file}`, (_req, res) => res.sendFile(path.join(__dirname, file)));
 }
+
+/**
+ * The Supabase browser client is served from node_modules so the app works
+ * offline and does not depend on a CDN at runtime.
+ */
+app.get("/vendor/supabase.js", (_req, res) => {
+  res.sendFile(SUPABASE_CLIENT, (err) => {
+    if (err && !res.headersSent) {
+      res.status(404).json({ error: "supabase client not installed — run npm install" });
+    }
+  });
+});
+
+/**
+ * Public browser configuration. The anon key is designed to be public; access
+ * control lives in Postgres RLS policies, not in this key. The service-role key
+ * is never read or returned.
+ */
+app.get("/api/config", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(SUPABASE);
+});
 
 /* -------------------------------------------------------------------------- */
 /* api                                                                        */
@@ -104,6 +139,11 @@ app.use((_req, res) => res.status(404).json({ error: "not found" }));
 
 app.listen(PORT, () => {
   console.log(`Signalwork running at http://localhost:${PORT}`);
+  console.log(
+    SUPABASE.configured
+      ? "Supabase: configured (accounts enabled)"
+      : "Supabase: not configured (browsing works; opportunity details stay locked)"
+  );
   // Warm the cache in the background so the first search is instant.
   getCatalog().catch((err) => console.warn("warm-up failed:", err.message));
 });

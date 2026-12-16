@@ -15,6 +15,9 @@ npm install
 npm start          # http://localhost:8787
 ```
 
+Browsing works immediately. Accounts — and therefore opportunity-detail views —
+need Supabase; see [Accounts](#accounts-supabase) below.
+
 Optional — raise the GitHub search rate limit (10 req/min unauthenticated):
 
 ```bash
@@ -34,19 +37,88 @@ Other scripts:
 
 ```bash
 npm run dev        # restart on file change
-npm test           # unit tests for parsing + ranking
+npm test           # unit tests for parsing, ranking, auth routing
 ```
+
+## Accounts (Supabase)
+
+The app stays browsable without an account. Opening an **opportunity detail**
+requires a session: anonymous visitors are redirected to `#/signin` with the
+intended opportunity kept as `next`, then returned there after signing in.
+Sign-in and sign-up link to each other and preserve that destination.
+
+### 1. Create the Supabase project
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Project Settings → API: copy the **Project URL** and the **anon public** key.
+   Do **not** put the service-role key in this app — it never needs it.
+3. Authentication → Providers → Email: enable it. For local development you can
+   turn email confirmation off; with it on, a new user must click the emailed
+   link before signing in.
+4. Authentication → URL Configuration: set **Site URL** to your origin
+   (`http://localhost:8787` locally) and add it to **Redirect URLs**.
+5. SQL Editor → run [`supabase/schema.sql`](supabase/schema.sql). It is
+   idempotent and creates the profile/saved tables, triggers, and RLS policies.
+
+### 2. Configure and run
+
+```bash
+cp .env.example .env       # Windows: copy .env.example .env
+# edit .env with SUPABASE_URL and SUPABASE_ANON_KEY
+npm install
+npm start
+```
+
+`.env` is gitignored. The server loads it with `dotenv` and exposes only the
+public configuration at `GET /api/config`. The anon key is designed to be
+public; Postgres RLS — not key secrecy — protects user rows.
+
+### What is stored where
+
+| Data | Storage |
+| --- | --- |
+| Email + password hash | `auth.users`, managed by Supabase Auth. The app never sees the password. |
+| Sessions + refresh tokens | `auth.sessions` / `auth.refresh_tokens`, managed by Supabase Auth. The browser keeps its own session under `sb-<project-ref>-auth-token` in `localStorage`. |
+| Signal profile | `public.profiles`, one row per user, owner-only RLS. |
+| Saved opportunities | `public.saved_opportunities`, one row per user + listing, owner-only RLS. |
+
+Access and refresh tokens are deliberately **not** copied into an application
+table. They are short-lived credentials; duplicating them in a readable table
+turns a contained leak into a permanent one. Supabase Auth already persists the
+session and refresh-token records.
+
+### Auth flow
+
+```
+#/opportunity/<id>  →  no session?  →  #/signin?next=%23%2Fopportunity%2F<id>
+                                     →  sign in / sign up
+                                     →  back to #/opportunity/<id>
+```
+
+- `auth-guard.js` is shared by the browser and the tests. It parses hashes,
+  rejects external `next` targets, and decides between `app`, `auth`, `detail`,
+  and `redirect`.
+- Saved items and the signal profile write to localStorage first, then sync to
+  Supabase when a session exists. Anonymous saves stay in the browser and are
+  adopted by the first account that signs in; a different account on the same
+  browser starts clean instead of inheriting the previous user's rows.
+- If Supabase is not configured, the auth screen explains the missing setup
+  instead of redirect-looping, and detail views stay locked.
+
 
 ## How it works
 
 ```
 server.js            express app + HTTP routes
+auth-guard.js        shared route/auth rules (browser + tests)
+src/config.js        public Supabase config from environment
 src/catalog.js       provider orchestration, in-memory cache, disk snapshot
 src/sources.js       one adapter per source, normalised to a single shape
 src/score.js         relevance gate + ranking + dedupe
 src/profile.js       your stack vocabulary, seniority and geo signals
 src/programs.js      hand-curated grants and programs
 src/util.js          text, pay and date helpers
+supabase/schema.sql  profiles, saved opportunities, triggers, RLS
 ```
 
 Every adapter returns the same object shape, so ranking and rendering never
@@ -135,10 +207,12 @@ explainable rather than mysterious.
 
 | Endpoint | Purpose |
 | --- | --- |
+| `GET /api/config` | public Supabase URL + anon key, or `{ configured: false }` |
 | `GET /api/search` | `q`, `type`, `sort`, `minPay`, `skills`, `years`, `limit` |
 | `GET /api/sources` | per-source health: ok, count, latency, error |
 | `GET /api/health` | cache age, item count, live source count |
 | `POST /api/refresh` | force a rebuild from every source |
+| `GET /vendor/supabase.js` | self-hosted Supabase browser client (no CDN) |
 
 ## Trust and limitations
 
@@ -154,6 +228,15 @@ explainable rather than mysterious.
   when the listing states a pay period, because scraped prose produces nonsense.
 - **Scores are heuristics**, not a guarantee. Use the "why" chips to sanity-check
   them.
+- **Email/password only.** There is no password-reset screen yet; use the
+  Supabase Auth dashboard (or add `resetPasswordForEmail`) until one is built.
+- **Gating is at the UI and row level.** Search results and source links stay
+  public so browsing works without an account; the opportunity detail route
+  requires a session, and user rows are protected by RLS. If the listings
+  themselves must be private, protect `/api/search` too.
+- **Without Supabase env vars**, the app still browses, but detail views stay
+  locked and the auth screen shows setup instructions instead of pretending to
+  work.
 - `/api/refresh` is unauthenticated. This is a localhost tool; do not expose it
   publicly as-is.
 

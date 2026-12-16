@@ -1,18 +1,20 @@
 {
   "name": "signalwork",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Personal paid-opportunity search for backend engineers",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test test/core.test.js"
+    "test": "node --test test/core.test.js test/auth.test.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2"
   }
 }

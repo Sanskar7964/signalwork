@@ -19,6 +19,12 @@
           <a href="#sources"><span>◈</span> Sources</a>
           <a href="#profile"><span>◌</span> My signal profile</a>
         </nav>
+        <div class="side-account" id="side-account">
+          <p>ACCOUNT</p>
+          <span id="account-label">Browsing as guest</span>
+          <a id="account-action" href="#/signin">Sign in</a>
+          <small id="account-hint"></small>
+        </div>
         <div class="side-bottom">
           <p>SEARCH COVERAGE</p>
           <div class="coverage" id="coverage-bars">
@@ -29,6 +35,7 @@
       </aside>
 
       <main>
+        <div id="app-view">
         <header>
           <div>
             <p class="eyebrow">OPPORTUNITY INTELLIGENCE</p>
@@ -40,6 +47,7 @@
           </div>
         </header>
 
+        <div id="discover-view">
         <section class="hero" id="discover">
           <div class="hero-copy">
             <p>Live search across job boards, freelance marketplaces, HN Who is hiring, paid OSS bounties, and grants — ranked for TypeScript / Node / FastAPI / Postgres work you can ship yourself.</p>
@@ -87,6 +95,29 @@
           <div class="section-heading"><h2>Source health</h2><span id="sources-updated"></span></div>
           <div id="sources-table" class="results"></div>
         </section>
+        </div>
+
+        <section class="detail-section" id="detail-view" hidden></section>
+        </div>
+
+        <section class="auth-view" id="auth-view" hidden aria-labelledby="auth-title">
+          <div class="auth-card">
+            <a class="auth-brand" href="#discover"><span class="brand-mark">S</span> signalwork</a>
+            <p class="eyebrow" id="auth-eyebrow">WELCOME BACK</p>
+            <h2 id="auth-title">Sign in to Signalwork</h2>
+            <p class="auth-copy" id="auth-copy"></p>
+            <div class="auth-notice" id="auth-notice" hidden></div>
+            <form id="auth-form" novalidate>
+              <label for="auth-email">Email<input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+              <label for="auth-password">Password<input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required /></label>
+              <p class="auth-error" id="auth-error" role="alert" hidden></p>
+              <button type="submit" id="auth-submit">Sign in</button>
+            </form>
+            <p class="auth-switch" id="auth-switch"></p>
+            <p class="auth-note" id="auth-note"></p>
+            <a class="auth-back" href="#discover">← Keep browsing without an account</a>
+          </div>
+        </section>
       </main>
     </div>
 
@@ -115,12 +146,13 @@
         </div>
         <div class="opportunity-side">
           <strong class="pay"></strong><small class="pay-label"></small><span class="deadline"></span>
-          <a class="apply-link" target="_blank" rel="noreferrer noopener">View opportunity <span>↗</span></a>
+          <a class="apply-link">View opportunity <span>→</span></a>
           <button class="save-button">☆ Save</button>
         </div>
       </article>
     </template>
 
+    <script src="auth-guard.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
