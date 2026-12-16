@@ -244,3 +244,24 @@ test("readSupabaseConfig trims URLs and hides partial config", () => {
   assert.equal(partial.supabaseUrl, "");
   assert.equal(partial.supabaseAnonKey, "");
 });
+
+test("readSupabaseConfig strips pasted REST/auth API paths", () => {
+  for (const raw of [
+    "https://proj.supabase.co/rest/v1/",
+    "https://proj.supabase.co/rest/v1",
+    "https://proj.supabase.co/auth/v1/",
+    "https://proj.supabase.co/auth/v1",
+  ]) {
+    const config = readSupabaseConfig({ SUPABASE_URL: raw, SUPABASE_ANON_KEY: "anon-key" });
+    assert.equal(config.supabaseUrl, "https://proj.supabase.co", raw);
+  }
+
+  // A path prefix for self-hosted deployments is preserved.
+  assert.equal(
+    readSupabaseConfig({
+      SUPABASE_URL: "https://example.com/supabase/rest/v1/",
+      SUPABASE_ANON_KEY: "anon-key",
+    }).supabaseUrl,
+    "https://example.com/supabase"
+  );
+});
